@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import Database from 'better-sqlite3';
+import 'dotenv/config';
+import db, { runTx } from '../server/db.js';
 import path from 'node:path';
 
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:3000';
@@ -284,16 +285,15 @@ await test('restore initial payment configuration', async () => {
   await admin.patch('/api/admin/settings', { commission: initialSettings.commission, mpesaNumber: initialSettings.mpesa_number, emolaNumber: initialSettings.emola_number, supportEmail: initialSettings.support_email, supportPhone: initialSettings.support_phone, announcement: initialSettings.announcement });
 });
 try {
-  const db = new Database(path.resolve(process.env.DATA_DIR || 'data', 'educa.sqlite'));
-  const testUsers = db.prepare("SELECT id FROM users WHERE email LIKE 'teste.%@educa.mz' OR email LIKE 'outro.%@educa.mz'").all();
+  const testUsers = await db.prepare("SELECT id FROM users WHERE email IN (?,?,?)").all(`teste.estudante.${SUFFIX}@educa.mz`,`outro.estudante.${SUFFIX}@educa.mz`,`teste.professor.${SUFFIX}@educa.mz`);
   const ids = testUsers.map(u => u.id);
   if (ids.length) {
     const inList = ids.map(() => '?').join(',');
-    db.prepare(`DELETE FROM files WHERE owner_id IN (${inList})`).run(...ids);
-    db.prepare(`DELETE FROM audit_logs WHERE actor_id IN (${inList})`).run(...ids);
-    db.prepare(`DELETE FROM users WHERE id IN (${inList})`).run(...ids);
+    await db.prepare(`DELETE FROM files WHERE owner_id IN (${inList})`).run(...ids);
+    await db.prepare(`DELETE FROM audit_logs WHERE actor_id IN (${inList})`).run(...ids);
+    await db.prepare(`DELETE FROM users WHERE id IN (${inList})`).run(...ids);
   }
-  db.close();
+  await db.close();
   console.log(`Cleanup: ${ids.length} test users removed.`);
 } catch (e) { console.log('Cleanup warning:', e.message); }
 console.log(`\n${passed} passed, ${failed} failed`);

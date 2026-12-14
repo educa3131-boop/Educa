@@ -1,3 +1,5 @@
+> **Atualização PostgreSQL:** o backend agora usa `pg` e `DATABASE_URL`. O ficheiro SQLite antigo não é usado nem migrado automaticamente. Consulta `DEPLOY-POSTGRES.md` para a configuração atual; referências a SQLite abaixo descrevem a versão anterior.
+
 # EDUCA — Reconstrução completa da plataforma
 
 Plataforma moçambicana de aulas ao vivo que liga estudantes a professores, com candidatura e aprovação de professores, reservas, pagamento manual M-Pesa/e-Mola, salas de aula, carteira de professor, avaliações, mensagens, notificações e administração.

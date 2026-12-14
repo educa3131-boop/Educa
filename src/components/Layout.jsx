@@ -23,11 +23,12 @@ export default function Layout() {
     load(); const t = setInterval(load, 20000); return () => { alive = false; clearInterval(t); };
   }, [user]);
   useEffect(() => { setMenu(false); setMobileOpen(false); }, [location.pathname]);
+  const isPresentation = location.pathname === '/apresentacao' || (location.pathname === '/' && !user);
   const panel = user ? (user.role === 'admin' ? '/admin' : user.role === 'teacher' ? '/professor' : '/painel') : '/login';
   const panelLabel = user ? (user.role === 'admin' ? 'Administração' : user.role === 'teacher' ? 'Painel do professor' : 'Painel do estudante') : 'Entrar';
   const doLogout = async () => { await logout(); navigate('/'); };
   return (
-    <div>
+    <div className={isPresentation ? 'presentation-layout' : 'app-layout'}>
       <ScrollToTop />
       {settings?.announcement && <div className="announcement">{settings.announcement}</div>}
       <header className="site-header">
@@ -69,7 +70,7 @@ export default function Layout() {
         </div>
       </header>
       <main style={{ minHeight: '60vh' }}><Outlet /></main>
-      {location.pathname !== '/sala' && !location.pathname.startsWith('/sala/') && (
+      {(isPresentation || !user) && location.pathname !== '/sala' && !location.pathname.startsWith('/sala/') && (
         <footer className="site-footer">
           <div className="container">
             <div className="footer-grid">
@@ -86,13 +87,13 @@ export default function Layout() {
           </div>
         </footer>
       )}
-      <nav className="mobile-nav" aria-label="Navegação móvel">
-        <NavLink to="/" className={({ isActive }) => isActive ? 'active' : ''}><Home size={19} /><span>Início</span></NavLink>
+      {!isPresentation && <nav className="mobile-nav" aria-label="Navegação móvel">
+        <NavLink to={user ? "/inicio" : "/"} className={({ isActive }) => (isActive || (user && location.pathname === "/")) ? 'active' : ''}><Home size={19} /><span>Início</span></NavLink>
         <NavLink to="/aulas" className={({ isActive }) => isActive ? 'active' : ''}><Search size={19} /><span>Aulas</span></NavLink>
         <NavLink to="/professores" className={({ isActive }) => isActive ? 'active' : ''}><Users size={19} /><span>Professores</span></NavLink>
         <NavLink to={panel} className={({ isActive }) => isActive ? 'active' : ''}><LayoutDashboard size={19} /><span>{user ? 'Painel' : 'Entrar'}</span></NavLink>
         <NavLink to={user ? '/perfil' : '/registo'} className={({ isActive }) => isActive ? 'active' : ''}><UserIcon size={19} /><span>{user ? 'Perfil' : 'Conta'}</span></NavLink>
-      </nav>
+      </nav>}
     </div>
   );
 }

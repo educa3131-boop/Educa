@@ -89,7 +89,7 @@ export default function Home() {
 
       <section className="section-sm">
         <div className="container">
-          <div className="card" style={{ background: 'var(--green)', color: '#fff', border: 0, padding: '38px', display: 'grid', gridTemplateColumns: '1.3fr .7fr', gap: 28, alignItems: 'center', overflow: 'hidden', position: 'relative' }}>
+          <div className="card teacher-promo" style={{ background: 'var(--green)', color: '#fff', border: 0, padding: '38px', display: 'grid', gridTemplateColumns: '1.3fr .7fr', gap: 28, alignItems: 'center', overflow: 'hidden', position: 'relative' }}>
             <div style={{ position: 'relative', zIndex: 1 }}>
               <div className="eyebrow" style={{ color: '#f6c98b' }}>Para professores</div>
               <h2 style={{ color: '#fff', margin: '10px 0 10px' }}>Ensina. Ganha. Cresce com a EDUCA.</h2>

@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import { asyncHandler } from "./helpers.js";import 'dotenv/config';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
@@ -15,6 +15,7 @@ import messageRoutes from './routes/messages.js';
 import notificationRoutes from './routes/notifications.js';
 import fileRoutes from './routes/files.js';
 import { getSessionUser } from './auth.js';
+import db from './db.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -22,14 +23,14 @@ app.disable('x-powered-by');
 app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false, crossOriginResourcePolicy: { policy: 'cross-origin' }, xFrameOptions: false }));
 app.use(express.json({ limit: '2mb' }));
 app.use(cookieParser());
-app.use((req, res, next) => { req.user = getSessionUser(req); next(); });
+app.use(asyncHandler(async (req, res, next) => {req.user = await getSessionUser(req);next();}));
 
 const apiLimiter = rateLimit({ windowMs: 60_000, limit: 600, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'Demasiados pedidos. Tenta novamente dentro de um minuto.' } });
 const authLimiter = rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'Demasiadas tentativas. Tenta novamente dentro de um minuto.' } });
 const bookingLimiter = rateLimit({ windowMs: 60_000, limit: 40, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'Demasiados pedidos de reserva. Tenta novamente dentro de um minuto.' } });
 app.use('/api', apiLimiter);
 
-app.get('/api/health', (req, res) => res.json({ ok: true, service: 'educa-api', time: new Date().toISOString() }));
+app.get('/api/health', asyncHandler(async (req, res) => { await db.query('SELECT 1'); res.set('Cache-Control', 'no-store'); res.json({ ok: true, service: 'educa-api', database: 'postgresql', time: new Date().toISOString() }); }));
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/register', authLimiter);
 app.use('/api/auth', authRoutes);
@@ -54,14 +55,14 @@ if (fs.existsSync(dist)) {
 
 app.use((err, req, res, next) => {
   if (err instanceof ZodError) {
-    return res.status(400).json({ error: 'Dados inválidos.', issues: err.issues.map(i => ({ path: i.path.join('.'), message: i.message })) });
+    return res.status(400).json({ error: 'Dados inválidos.', issues: err.issues.map((i) => ({ path: i.path.join('.'), message: i.message })) });
   }
   if (err?.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'O ficheiro excede o limite de 5 MB.' });
-  console.error('[EDUCA]', err);
+  if (err?.code === '23505') return res.status(409).json({ error: 'Já existe um registo com estes dados. Actualiza a página e tenta novamente.' });
+  console.error('[EDUCA]', { code: err?.code, message: err?.message });
   res.status(500).json({ error: 'Ocorreu um erro inesperado. Tenta novamente.' });
 });
 
-if (!process.env.ADMIN_PASSWORD) console.warn('[EDUCA] ADMIN_PASSWORD não definida. Na primeira execução é gerada uma palavra-passe aleatória e mostrada no log. Define ADMIN_PASSWORD para escolher uma.');
 if (process.env.NODE_ENV === 'production' && process.env.COOKIE_SECURE !== 'true') console.warn('[EDUCA] AVISO: define COOKIE_SECURE=true em produção para proteger os cookies de sessão.');
 if (process.env.NODE_ENV === 'production' && process.env.EXPOSE_DEV_LINKS === 'true') console.warn('[EDUCA] AVISO: EXPOSE_DEV_LINKS=true expõe links de verificação/reposição. Desactiva em produção.');
 

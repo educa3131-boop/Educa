@@ -13,39 +13,39 @@ export function sessionCookieOptions() {
     maxAge: SESSION_DAYS * 24 * 60 * 60 * 1000
   };
 }
-export function setSessionCookie(res, token) { res.cookie(SESSION_COOKIE, token, sessionCookieOptions()); }
-export function clearSessionCookie(res) { res.clearCookie(SESSION_COOKIE, { ...sessionCookieOptions(), maxAge: undefined }); }
+export function setSessionCookie(res, token) {res.cookie(SESSION_COOKIE, token, sessionCookieOptions());}
+export function clearSessionCookie(res) {res.clearCookie(SESSION_COOKIE, { ...sessionCookieOptions(), maxAge: undefined });}
 
-export function createSession(userId, userAgent = '') {
+export async function createSession(userId, userAgent = '') {
   const token = randomBytes(32).toString('hex');
   const expires = new Date(Date.now() + SESSION_DAYS * 864e5).toISOString();
-  db.prepare('INSERT INTO sessions (id,user_id,expires_at,user_agent,created_at) VALUES (?,?,?,?,?)')
-    .run(hashToken(token), userId, expires, userAgent.slice(0, 300), now());
+  await db.prepare('INSERT INTO sessions (id,user_id,expires_at,user_agent,created_at) VALUES (?,?,?,?,?)').
+  run(hashToken(token), userId, expires, userAgent.slice(0, 300), now());
   return token;
 }
 
-export function destroySession(req) {
+export async function destroySession(req) {
   const token = req.cookies?.[SESSION_COOKIE];
-  if (token) db.prepare('DELETE FROM sessions WHERE id = ?').run(hashToken(token));
+  if (token) await db.prepare('DELETE FROM sessions WHERE id = ?').run(hashToken(token));
 }
 
-export function getSessionUser(req) {
+export async function getSessionUser(req) {
   const token = req.cookies?.[SESSION_COOKIE];
   if (!token) return null;
-  const row = db.prepare(`SELECT u.*, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ?`).get(hashToken(token));
+  const row = await db.prepare(`SELECT u.*, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ?`).get(hashToken(token));
   if (!row) return null;
   if (new Date(row.expires_at).getTime() < Date.now()) {
-    db.prepare('DELETE FROM sessions WHERE id = ?').run(hashToken(token));
+    await db.prepare('DELETE FROM sessions WHERE id = ?').run(hashToken(token));
     return null;
   }
   if (row.status !== 'active') return null;
   return row;
 }
 
-export function authState(user) {
+export async function authState(user) {
   if (!user) return null;
-  const application = db.prepare('SELECT id,status,headline,city,price,subjects,levels,rejection_reason,created_at FROM teacher_applications WHERE user_id = ?').get(user.id);
-  const profile = db.prepare('SELECT id,published,headline,city,price,subjects,levels FROM profiles WHERE user_id = ?').get(user.id);
+  const application = await db.prepare('SELECT id,status,headline,city,price,subjects,levels,rejection_reason,created_at FROM teacher_applications WHERE user_id = ?').get(user.id);
+  const profile = await db.prepare('SELECT id,published,headline,city,price,subjects,levels FROM profiles WHERE user_id = ?').get(user.id);
   return {
     id: user.id, name: user.name, email: user.email, phone: user.phone, city: user.city, bio: user.bio,
     role: user.role, status: user.status, isOwner: !!user.is_owner, emailVerified: !!user.email_verified,
@@ -55,8 +55,8 @@ export function authState(user) {
   };
 }
 
-export function requireAuth(req, res, next) {
-  const user = getSessionUser(req);
+export async function requireAuth(req, res, next) {
+  const user = await getSessionUser(req);
   if (!user) return res.status(401).json({ error: 'Sessão necessária. Inicia sessão para continuar.' });
   req.user = user;
   next();

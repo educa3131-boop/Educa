@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { ToastProvider, Spinner } from './components/ui.jsx';
 import Layout from './components/Layout.jsx';
 import Home from './pages/Home.jsx';
+import Start from './pages/Start.jsx';
 import Lessons from './pages/Lessons.jsx';
 import LessonDetail from './pages/LessonDetail.jsx';
 import Teachers from './pages/Teachers.jsx';
@@ -27,6 +28,11 @@ function Protected({ children, roles }) {
   if (roles && !roles.includes(user.role)) return <Navigate to={user.role === 'admin' ? '/admin' : user.role === 'teacher' ? '/professor' : '/painel'} replace />;
   return children;
 }
+function EntryPage() {
+  const { user, loading } = useAuth();
+  if (loading) return <div className="loading-row" style={{ minHeight: '60vh' }}><Spinner large /></div>;
+  return user ? <Start /> : <Home />;
+}
 function RoleRedirect() {
   const { user, loading } = useAuth();
   if (loading) return <div className="loading-row" style={{ minHeight: '60vh' }}><Spinner large /></div>;
@@ -39,7 +45,9 @@ export default function App() {
       <ToastProvider>
         <Routes>
           <Route element={<Layout />}>
-            <Route path="/" element={<Home />} />
+            <Route path="/" element={<EntryPage />} />
+            <Route path="/inicio" element={<Protected><Start /></Protected>} />
+            <Route path="/apresentacao" element={<Home />} />
             <Route path="/aulas" element={<Lessons />} />
             <Route path="/aula/:id" element={<LessonDetail />} />
             <Route path="/professores" element={<Teachers />} />
