@@ -21,8 +21,8 @@ async function issueVerification(user, req) {
   run(uid('evr_'), user.id, hashToken(token), expires, now());
   const base = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
   const url = `${base}/verificar-email?token=${token}`;
-  sendMail({ to: user.email, subject: 'Confirma o teu email na EDUCA', text: `Confirma o teu email: ${url}`, html: `<p>Olá ${user.name},</p><p>Confirma o teu email na EDUCA:</p><p><a href="${url}">${url}</a></p>` });
-  return { token, url };
+  const delivery = await sendMail({ to: user.email, subject: 'Confirma o teu email na EDUCA', text: `Confirma o teu email: ${url}`, html: `<p>Olá ${user.name},</p><p>Confirma o teu email na EDUCA:</p><p><a href="${url}">${url}</a></p>` });
+  return { token, url, delivered: delivery.delivered };
 }
 
 router.post('/register', writeHandler(async (req, res) => {
@@ -37,7 +37,7 @@ router.post('/register', writeHandler(async (req, res) => {
   const token = await createSession(id, req.get('user-agent'));
   setSessionCookie(res, token);
   await audit(user, 'auth.register', 'user', id, { email: data.email });
-  res.status(201).json({ user: await authState(user), verification: exposeDevLinks() ? { url: mail.url } : { sent: true } });
+  res.status(201).json({ user: await authState(user), verification: exposeDevLinks() ? { url: mail.url } : { sent: mail.delivered } });
 }));
 
 router.post('/login', writeHandler(async (req, res) => {
