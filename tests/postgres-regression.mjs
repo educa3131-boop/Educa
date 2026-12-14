@@ -35,14 +35,20 @@ try {
  console.log('PASS: concurrent bookings cannot oversell the last seat');
  const admin=await http('/api/auth/login',{email:process.env.ADMIN_EMAIL||'admin@educa.mz',password:process.env.ADMIN_PASSWORD});
  assert.equal(admin.status,200);
- const stats=await http('/api/admin/stats',null,admin.cookie);assert.equal(stats.status,200);assert.ok('totalUsers' in stats.data.counts);assert.ok('pendingApplications' in stats.data.counts);
+ await db.prepare('UPDATE users SET email_verified=0 WHERE id=?').run(ids[1]);
+ assert.equal((await http(`/api/admin/users/${ids[1]}/verify-account`,{attested:true,note:'QA identity verification'},logins[0].cookie)).status,403);
+ assert.equal((await http(`/api/admin/users/${ids[1]}/verify-account`,{attested:false,note:'QA identity verification'},admin.cookie)).status,400);
+ assert.equal((await http(`/api/admin/users/${ids[1]}/verify-account`,{attested:true,note:'QA identity verification'},admin.cookie)).status,200);
+ assert.equal((await db.prepare('SELECT email_verified FROM users WHERE id=?').get(ids[1])).email_verified,1);
+ console.log('PASS: manual verification requires admin and explicit attestation');
+ const stats=await http('/api/admin/stats' ,null,admin.cookie);assert.equal(stats.status,200);assert.ok('totalUsers' in stats.data.counts);assert.ok('pendingApplications' in stats.data.counts);
  console.log('PASS: dashboard aliases preserve their JSON names');
  const settings=await http('/api/settings');assert.equal(typeof settings.data.commission,'number');
  console.log('PASS: PostgreSQL numeric values remain JSON numbers');
 } finally {
  await runTx(async()=>{
   await db.prepare('DELETE FROM files WHERE owner_id IN (?,?,?)').run(...ids);
-  await db.prepare('DELETE FROM audit_logs WHERE actor_id IN (?,?,?)').run(...ids);
+  await db.prepare('DELETE FROM audit_logs WHERE actor_id IN (?,?,?) OR entity_id IN (?,?,?)').run(...ids,...ids);
   await db.prepare('DELETE FROM users WHERE id IN (?,?,?)').run(...ids);
  });
  await db.close();

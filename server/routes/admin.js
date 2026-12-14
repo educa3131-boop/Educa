@@ -251,6 +251,18 @@ router.get('/users', asyncHandler(async (req, res) => {
   res.json({ users: rows.map((u) => ({ ...u, password_hash: undefined })) });
 }));
 
+router.post('/users/:id/verify-account', writeHandler(async (req, res) => {
+  const { attested, note } = z.object({ attested: z.literal(true), note: z.string().trim().min(10).max(500) }).parse(req.body);
+  const user = await db.prepare('SELECT id,status,email_verified FROM users WHERE id=?').get(req.params.id);
+  if (!user) return fail(res, 404, 'Utilizador não encontrado.');
+  if (user.status !== 'active') return fail(res, 400, 'A conta tem de estar activa.');
+  if (user.email_verified) return res.json({ ok: true, alreadyVerified: true });
+  await db.prepare('UPDATE users SET email_verified=1,updated_at=? WHERE id=?').run(now(), user.id);
+  await audit(req.user, 'user.verify_manually', 'user', user.id, { attested, note });
+  await notify(user.id, 'account', 'Conta validada pela equipa', 'A equipa EDUCA confirmou a tua conta por verificação manual.', '/painel');
+  res.json({ ok: true });
+}));
+
 router.post('/users/:id/suspend', writeHandler(async (req, res) => {
   const user = await db.prepare('SELECT * FROM users WHERE id = ?').get(req.params.id);
   if (!user) return fail(res, 404, 'Utilizador não encontrado.');

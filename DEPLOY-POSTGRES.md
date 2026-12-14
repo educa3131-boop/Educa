@@ -28,7 +28,7 @@ Aplicar a migração SQL com uma conta de gestão. Criar um login de backend e c
 ## Limitações ainda existentes
 - Contas e dados do SQLite anterior não são migrados automaticamente.
 - Não são criados dados de demonstração automaticamente.
-- Email real depende de RESEND_API_KEY e MAIL_FROM válidos. Não expor links de recuperação/verificação em produção. Sem email, um administrador pode marcar manualmente o email como verificado após verificar a identidade.
+- Email real depende de RESEND_API_KEY e MAIL_FROM válidos. Não expor links de recuperação/verificação em produção. Sem email, um administrador pode usar Utilizadores → Validar conta, com atestado explícito e nota de auditoria, após verificar a identidade e o contacto por um canal independente.
 - ePay ainda não integrada: pagamentos continuam a ser confirmados manualmente. Não ativar cobranças reais com credenciais expostas.
 - Salas Jitsi públicas não equivalem a autenticação JaaS.
 

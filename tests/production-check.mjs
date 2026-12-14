@@ -50,7 +50,7 @@ try {
  } finally {await browser.close();}
 } finally {
  if(testId)await runTx(async()=>{
-  await db.prepare('DELETE FROM audit_logs WHERE actor_id=?').run(testId);
+  await db.prepare('DELETE FROM audit_logs WHERE actor_id=? OR entity_id=?').run(testId,testId);
   await db.prepare('DELETE FROM users WHERE id=? AND email=?').run(testId,email);
  });
  await db.close();console.log('Production test account removed.');
