@@ -490,3 +490,16 @@ h4{font-size:1rem}
  .presentation-layout .header-inner{gap:6px}
  .presentation-layout .header-inner>.brand,.presentation-layout .header-inner>a{flex-shrink:0}
 }
+/* Let nested dashboard grids shrink instead of imposing a desktop min-content width. */
+.panel-main,.panel-main>*,.panel-main .grid>*{min-width:0;max-width:100%}
+@media(max-width:640px){
+ .panel-main .grid[style*="grid-template-columns"]{grid-template-columns:minmax(0,1fr)!important}
+ .panel-main .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}
+ .panel-main .stat-card{min-width:0;padding:14px 12px}
+ .panel-main .stat-label{flex-wrap:wrap;font-size:.61rem;overflow-wrap:anywhere}
+ .panel-main .stat-value{font-size:1.45rem;overflow-wrap:anywhere}
+ .panel-main .stat-note{overflow-wrap:anywhere}
+ .panel-main .chart-card .flex.between{flex-wrap:wrap;gap:8px}
+ .panel-main .filter-bar>*{min-width:0!important;max-width:100%}
+}
+.panel-main>div[style*="grid"]{grid-template-columns:minmax(0,1fr)}
